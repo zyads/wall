@@ -1,0 +1,33 @@
+name: wall
+on:
+  repository_dispatch:
+    types: [wall-post]
+
+concurrency:
+  group: wall
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  moderate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Moderate and append
+        env:
+          WALL_NAME: ${{ github.event.client_payload.name }}
+          WALL_MESSAGE: ${{ github.event.client_payload.message }}
+        run: python3 moderate.py
+      - name: Commit
+        run: |
+          git config user.name "wall-bot"
+          git config user.email "$(printf '%s@%s' '41898282+github-actions[bot]' 'users.noreply.github.com')"
+          if ! git diff --quiet data.json; then
+            git add data.json
+            git commit -m "wall: new post"
+            git pull --rebase origin master
+            git push
+          fi
