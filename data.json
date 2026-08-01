@@ -4,6 +4,11 @@
    "name": "zyad",
    "message": "You solved it. Welcome to the wall.",
    "ts": 1785000600000
+  },
+  {
+   "name": "smoke test",
+   "message": "the relay works — posted from the page, no token in sight",
+   "ts": 1785605517667
   }
  ]
 }
