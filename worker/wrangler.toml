@@ -1,0 +1,7 @@
+name = "zyads-wall"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# The only secret is WALL_TOKEN (a fine-grained PAT scoped to zyads/wall,
+# Contents: read-write). Set it with:  wrangler secret put WALL_TOKEN
+# It never appears in this file, in git, or in any browser.

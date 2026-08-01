@@ -3,3 +3,5 @@
 token_plain*
 token_blob.json
 encrypt_token.py
+node_modules/
+.wrangler/
