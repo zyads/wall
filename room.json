@@ -5,6 +5,12 @@
    "name": "zyad",
    "message": "You read the sky and it let you in. Welcome to the observatory — the quiet room above the wall. Only solvers can write here, so say something worth the climb.",
    "ts": 1785000600000
+  },
+  {
+   "id": "9c68f081",
+   "name": "verification",
+   "message": "gate check: correct proof accepted",
+   "ts": 1785682433632
   }
  ]
 }
