@@ -24,6 +24,11 @@
    "name": "anonymous",
    "message": "ggd",
    "ts": 1785606672054
+  },
+  {
+   "name": "smoke",
+   "message": "relay v2 smoke test - public wall, no puzzle needed",
+   "ts": 1785681278537
   }
  ]
 }
