@@ -21,7 +21,10 @@
  * All secret comparisons are constant-time (hash both sides, timingSafeEqual).
  * Missing secrets fail closed: room posts and admin actions are refused.
  */
-const ORIGIN = 'https://zyads.github.io';
+// The site moved to its own domain; the github.io host still resolves and
+// redirects, so both are accepted. Anything else is refused.
+const ORIGINS = ['https://zyadshehadeh.dev', 'https://www.zyadshehadeh.dev', 'https://zyads.github.io'];
+const ORIGIN = ORIGINS[0];
 const DISPATCH = 'https://api.github.com/repos/zyads/wall/dispatches';
 const HEX64 = /^[0-9a-f]{64}$/;
 const ID_RE = /^[0-9a-f]{4,16}$/;
@@ -39,17 +42,19 @@ function limited(key, max) {
   return false;
 }
 
-const cors = {
-  'Access-Control-Allow-Origin': ORIGIN,
+/* Access-Control-Allow-Origin takes exactly one value, so echo whichever
+   allowed origin asked. Vary: Origin keeps caches from crossing the wires. */
+const corsFor = (origin) => ({
+  'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGIN,
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
   Vary: 'Origin',
-};
+});
 
-const reply = (status, obj) =>
+const reply = (status, obj, origin) =>
   new Response(JSON.stringify(obj), {
     status,
-    headers: { ...cors, 'Content-Type': 'application/json' },
+    headers: { ...corsFor(origin), 'Content-Type': 'application/json' },
   });
 
 /** Constant-time secret check. False when the expected secret is unset. */
@@ -84,9 +89,10 @@ async function dispatch(env, eventType, payload) {
 
 export default {
   async fetch(req, env) {
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-    if (req.method !== 'POST') return reply(405, { error: 'POST only' });
-    if (req.headers.get('Origin') !== ORIGIN) return reply(403, { error: 'wrong origin' });
+    const origin = req.headers.get('Origin');
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsFor(origin) });
+    if (req.method !== 'POST') return reply(405, { error: 'POST only' }, origin);
+    if (!ORIGINS.includes(origin)) return reply(403, { error: 'wrong origin' }, origin);
 
     const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
 
@@ -94,49 +100,49 @@ export default {
     try {
       body = JSON.parse(await req.text());
     } catch {
-      return reply(400, { error: 'bad json' });
+      return reply(400, { error: 'bad json' }, origin);
     }
-    if (!body || typeof body !== 'object') return reply(400, { error: 'bad json' });
+    if (!body || typeof body !== 'object') return reply(400, { error: 'bad json' }, origin);
 
     /* ---------- owner moderation ---------- */
     if (body.action === 'delete' || body.action === 'edit') {
-      if (limited('a:' + ip, 12)) return reply(429, { error: 'slow down' });
+      if (limited('a:' + ip, 12)) return reply(429, { error: 'slow down' }, origin);
       if (!(await sameSecret(String(body.key || ''), env.ADMIN_KEY || ''))) {
-        return reply(403, { error: 'bad admin key' });
+        return reply(403, { error: 'bad admin key' }, origin);
       }
       const board = body.board === 'room' ? 'room' : 'wall';
       const id = String(body.id || '').toLowerCase();
-      if (!ID_RE.test(id)) return reply(400, { error: 'bad id' });
+      if (!ID_RE.test(id)) return reply(400, { error: 'bad id' }, origin);
       const payload = { action: body.action, board, id };
       if (body.action === 'edit') {
         const message = String(body.message || '').slice(0, 280).trim();
         const name = String(body.name || '').slice(0, 24).trim();
-        if (!message && !name) return reply(400, { error: 'nothing to edit' });
+        if (!message && !name) return reply(400, { error: 'nothing to edit' }, origin);
         if (message) payload.message = message;
         if (name) payload.name = name;
       }
       const st = await dispatch(env, 'wall-admin', payload);
-      return st === 204 ? reply(200, { ok: true }) : reply(502, { error: `github said ${st}` });
+      return st === 204 ? reply(200, { ok: true }, origin) : reply(502, { error: `github said ${st}` }, origin);
     }
 
     /* ---------- posts ---------- */
-    if (limited(ip, 4)) return reply(429, { error: 'slow down' });
+    if (limited(ip, 4)) return reply(429, { error: 'slow down' }, origin);
 
     const board = body.board === 'room' ? 'room' : 'wall';
     const name = String(body.name || '').slice(0, 24);
     const message = String(body.message || '').slice(0, board === 'room' ? 280 : 140).trim();
-    if (!message) return reply(400, { error: 'empty message' });
+    if (!message) return reply(400, { error: 'empty message' }, origin);
 
     if (board === 'room') {
       // Server-side gate: the browser must present the solve-proof, and it
       // must match the ROOM_PROOF secret. UI state alone opens nothing.
       const proof = String(body.proof || '').toLowerCase();
       if (!HEX64.test(proof) || !(await sameSecret(proof, env.ROOM_PROOF || ''))) {
-        return reply(403, { error: 'the observatory opens only from inside the puzzle' });
+        return reply(403, { error: 'the observatory opens only from inside the puzzle' }, origin);
       }
     }
 
     const st = await dispatch(env, 'wall-post', { name, message, board });
-    return st === 204 ? reply(200, { ok: true }) : reply(502, { error: `github said ${st}` });
+    return st === 204 ? reply(200, { ok: true }, origin) : reply(502, { error: `github said ${st}` }, origin);
   },
 };
