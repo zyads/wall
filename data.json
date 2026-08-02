@@ -1,31 +1,31 @@
 {
  "posts": [
   {
+   "id": "bd88feb2",
    "name": "zyad",
-   "message": "You solved it. Welcome to the wall.",
+   "message": "First brick. The wall is open — leave your mark.",
    "ts": 1785000600000
   },
   {
+   "id": "7cddc912",
    "name": "Bob",
    "message": "wow cool",
    "ts": 1785605759157
   },
   {
+   "id": "a5bf6473",
    "name": "hi",
    "message": "sdsd",
    "ts": 1785606030959
   },
   {
-   "name": "forger",
-   "message": "let me in",
-   "ts": 1785606577055
-  },
-  {
+   "id": "0dc34d63",
    "name": "anonymous",
    "message": "ggd",
    "ts": 1785606672054
   },
   {
+   "id": "31f2b8dc",
    "name": "smoke",
    "message": "relay v2 smoke test - public wall, no puzzle needed",
    "ts": 1785681278537
